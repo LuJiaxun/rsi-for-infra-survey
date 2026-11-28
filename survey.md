@@ -110,7 +110,7 @@ SEIS 是芝加哥大学的工作（arXiv 2610.04646），让固定 agent（Opus 
 |---|---|---|
 | **KREX**（arXiv 2609.30057，A 级） | agent 标记计时关键区，区内清空在飞 GPU 工作、冻结兄弟进程、隔离 CPU 核；区外允许并发 | 共享 GPU 上吞吐 **3.4×**，p95 计时膨胀仅 **0.30% / 1.58% / 3.90%**（>10ms / 1ms / 0.1ms） |
 | **flashinfer-bench**（B 级） | 用 Definition（PyTorch 数学规格）/ Solution（实现）/ Workload / Evaluation 四元组，把题面和实现分离，结构上抑制改题 | 2025-10 起 |
-| **Atrex-Bench**（arXiv 2607.14541） | 生产 trace 采样（30 算子 / 440 shape / 1.3k profile），roofline 归一化 + **重要性加权**（占 39.5% GPU 时间的算子就占 39.5% 权重） | 带 release contract |
+| **Atrex-Bench**（arXiv 2607.14541，A-） | 生产 trace 采样（30 算子 / 440 shape / 1.3k profile），roofline 归一化 + **重要性加权**（占 39.5% GPU 时间的算子就占 39.5% 权重） | 带 release contract。**两个反直觉结论**：最好的前沿模型在生产算子上只达硬件 roofline 的 **~10%**；而且**表面通过率大半来自 PyTorch fallback**，不是模型写的 kernel |
 | **batch-invariant 门禁**（Thinking Machines，2025-09） | 要求"批量对单条、token 与 logprob 完全一致"，逐位不变是最强门禁 | 代价约 **慢 61.5%**（SGLang 复现 34.35%） |
 | **ISO-Bench**（arXiv 2602.19594） | 54 个取自 vLLM/SGLang **已合并 PR** 的优化任务，硬指标 + 软评 | 最接近"infra 版 SWE-bench" |
 | **冷启动门 + Identity**（RSInfer） | 所有 promotion 评测在全新实例上跑；每个结果绑定密码学系统版本 | 防"在被改过的进程里测出好数字" |
@@ -163,7 +163,7 @@ SEIS 是芝加哥大学的工作（arXiv 2610.04646），让固定 agent（Opus 
 
 - **Herschel**（arXiv 2609.40247，14 人，cs.OS）：按需 attach 到生产进程采集全栈 profile，重建算子执行与跨进程依赖，匹配已知低效模式；**不改引擎、不重启**。TTFT 采集开销 **<0.5%**、TPOT **7%**；30 秒有界窗口；6 个月 ~**17,000** traces、**120+** 模型变体、**10+** 加速器，**23%** 命中低效模式。AI agent 在受控条件下实现并测试改动，**专家评审后才部署**——注意：没有"自动打补丁"。
 - **KREX**（arXiv 2609.30057）：见 §3.2。
-- **注意作者重叠**：KREX 作者含 Tianyuan Wu、Ruibo Fan、Yinghao Yu、Liping Zhang、Guodong Yang、Wei Wang；RSInfer 作者含 Tianyuan Wu、Ruibo Fan、Yinghao Yu、Wei Wang；Herschel 作者含 Liping Zhang、Guodong Yang。**同一个圈子在同时解决"怎么改"和"怎么量"**——这解释了为什么 2026 年这批工作看起来像约好了一样。
+- **注意作者重叠**：KREX 作者含 Tianyuan Wu、Ruibo Fan、Yinghao Yu、Liping Zhang、Guodong Yang、Wei Wang；RSInfer 作者含 Tianyuan Wu、Ruibo Fan、Yinghao Yu、Wei Wang；Herschel 作者含 Liping Zhang、Guodong Yang；Atrex-Bench 作者含 Yinghao Yu、Guodong Yang、Liping Zhang、Daocheng Ying、Luping Wang。**同一个圈子在同时解决"怎么改""怎么量""怎么诊断"**——这解释了为什么 2026 年这批工作看起来像约好了一样。
 
 ### 4.5 DeepInfer：不是 RSI，是被对标的生产基线
 
@@ -195,7 +195,7 @@ deepseek-ai/DeepInfer（**26,416★**，2026-10-16，Apache-2.0）是 DeepSeek �
 **已确认缺口**（用 PR 证据核实）：
 - vLLM 无代码级热替换。PR #61287（2026-10-12 开、11-03 关闭未合并）尝试给 reload 路径做"重载后必须和全新启动一致"的测试，列出的 bug 包括：attention sinks 被静默丢弃、KV-cache scale reload 后变 FP32、FlashInfer bmm1/bmm2 scale 永不刷新、6 个模型绕过 weight_loader。
 - SGLang 同样没有：运行期切调度策略的 PR #31953 因不活跃自动关闭，热重载调试模式 #31021 未实现，#37079 仍 open。
-- "infra 版 SWE-bench"尚无事实标准，最接近的是 ISO-Bench（54 个已合并 PR 任务）。
+- "infra 版 SWE-bench"尚无事实标准，最接近的是 ISO-Bench（54 个已合并 PR 任务）。它的两个发现值得单列：**没有任何一个 agent 在两个代码库上都占优**；且 **agent 常常能正确指出瓶颈，却写不出能跑的修复**——说明"观察"和"执行"是两种能力。同一篇还发现：**底层模型相同、脚手架不同，表现差异巨大**（scaffolding 和模型一样重要）。
 
 ---
 
